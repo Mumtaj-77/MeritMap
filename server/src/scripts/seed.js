@@ -84,7 +84,7 @@ const scholarships = [
     applicationUrl: 'https://www.hdfcbank.com/personal/about-us/corporate-social-responsibility/parivartan',
     rules: [
       { field: 'annualFamilyIncome', operator: 'lte', value: 250000, label: 'Annual family income at most INR 2.5 lakh' },
-      { field: 'previousExamPercentage', operator: 'gte', value: 55, label: 'Previous examination score at least 55%' },
+      { field: 'undergraduatePercentage', operator: 'gte', value: 55, label: 'Undergraduate percentage at least 55%' },
       { field: 'courseLevel', operator: 'notIn', value: ['Doctoral'], label: 'Applicant is not in a doctoral programme' },
     ],
   },
@@ -112,7 +112,7 @@ const scholarships = [
     applicationUrl: 'https://www.tatacapital.com/corporate-social-responsibility.html',
     rules: [
       { field: 'annualFamilyIncome', operator: 'lte', value: 250000, label: 'Annual family income at most INR 2.5 lakh' },
-      { field: 'previousExamPercentage', operator: 'gte', value: 60, label: 'Previous examination score at least 60%' },
+      { field: 'undergraduatePercentage', operator: 'gte', value: 60, label: 'Undergraduate percentage at least 60%' },
       { field: 'citizenship', operator: 'eq', value: 'Indian', label: 'Indian citizenship' },
     ],
   },
@@ -126,7 +126,7 @@ const scholarships = [
     applicationUrl: 'https://scholarships.gov.in/',
     rules: [
       { field: 'annualFamilyIncome', operator: 'lte', value: 350000, label: 'Annual family income at most INR 3.5 lakh' },
-      { field: 'class8Percentage', operator: 'gte', value: 55, label: 'Class 8 score at least 55%' },
+      { field: 'class10Percentage', operator: 'gte', value: 55, label: 'Class 10 score at least 55%' },
       { field: 'schoolType', operator: 'notIn', value: ['PrivateUnaided', 'Residential'], label: 'School type is eligible' },
     ],
   },

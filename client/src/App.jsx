@@ -8,44 +8,52 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock3,
+  Compass,
   GraduationCap,
   Heart,
   LayoutDashboard,
   LoaderCircle,
   LockKeyhole,
+  LogOut,
   Plus,
   Search,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
-  Wallet,
   X,
   XCircle,
 } from 'lucide-react';
-import { API_BASE_URL, apiRequest } from './api.js';
+import {
+  apiRequest,
+  clearToken,
+  getCurrentUser,
+  getToken,
+  loginUser,
+  registerUser,
+  setToken,
+} from './api.js';
 
 const EMPTY_STATS = { totalActive: 0, closingSoon: 0, byCategory: [] };
 const NAV_ITEMS = [
   { id: 'home', label: 'Overview', icon: LayoutDashboard },
-  { id: 'matcher', label: 'Eligibility matcher', icon: Sparkles },
+  { id: 'matcher', label: 'Eligibility matcher', icon: Compass },
   { id: 'saved', label: 'Saved matches', icon: Bookmark },
   { id: 'admin', label: 'Admin panel', icon: ShieldCheck },
 ];
 
 const PROFILE_FIELDS = [
   { name: 'studentName', label: 'Your name', kind: 'text', placeholder: 'e.g. Ananya Sharma', required: true },
-  { name: 'annualFamilyIncome', label: 'Annual family income (INR)', kind: 'number', placeholder: 'e.g. 350000' },
+  { name: 'annualFamilyIncome', label: 'Annual family income (INR)', kind: 'number', placeholder: 'e.g. 350000', required: true },
   { name: 'class12Percentage', label: 'Class 12 percentage', kind: 'number', placeholder: 'e.g. 82' },
-  { name: 'previousExamPercentage', label: 'Previous exam percentage', kind: 'number', placeholder: 'e.g. 75' },
-  { name: 'class8Percentage', label: 'Class 8 percentage', kind: 'number', placeholder: 'e.g. 70' },
+  { name: 'undergraduatePercentage', label: 'Undergraduate percentage', kind: 'number', placeholder: 'e.g. 75' },
+  { name: 'class10Percentage', label: 'Class 10 percentage', kind: 'number', placeholder: 'e.g. 70' },
   { name: 'disabilityPercentage', label: 'Disability percentage', kind: 'number', placeholder: 'Optional' },
-  { name: 'category', label: 'Social category', kind: 'select', options: ['General', 'EWS', 'OBC', 'SC', 'ST'] },
-  { name: 'state', label: 'State / UT', kind: 'text', placeholder: 'e.g. Maharashtra' },
-  { name: 'citizenship', label: 'Citizenship', kind: 'select', options: ['Indian', 'Other'], defaultValue: 'Indian' },
-  { name: 'courseLevel', label: 'Education level', kind: 'select', options: ['School', 'Diploma', 'Undergraduate', 'Postgraduate', 'Doctoral'] },
+  { name: 'category', label: 'Social category', kind: 'select', options: ['General', 'EWS', 'OBC', 'SC', 'ST'], required: true },
+  { name: 'state', label: 'State / UT', kind: 'text', placeholder: 'e.g. Maharashtra', required: true },
+  { name: 'citizenship', label: 'Citizenship', kind: 'select', options: ['Indian', 'Other'], defaultValue: 'Indian', required: true },
+  { name: 'courseLevel', label: 'Education level', kind: 'select', options: ['School', 'Diploma', 'Undergraduate', 'Postgraduate', 'Doctoral'], required: true },
   { name: 'course', label: 'Course / subject', kind: 'select', options: ['BSc Physics', 'BSc Chemistry', 'BSc Mathematics', 'BS Natural Sciences', 'Engineering', 'Other'] },
-  { name: 'gender', label: 'Gender', kind: 'select', options: ['Female', 'Male', 'Non-binary', 'Prefer not to say'] },
+  { name: 'gender', label: 'Gender', kind: 'select', options: ['Female', 'Male', 'Non-binary', 'Prefer not to say'], required: true },
   { name: 'schoolType', label: 'School type', kind: 'select', options: ['Government', 'GovernmentAided', 'PrivateUnaided', 'Residential'] },
 ];
 
@@ -107,6 +115,33 @@ function App() {
   const [closingSoon, setClosingSoon] = useState(false);
   const [search, setSearch] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    if (!getToken()) {
+      setAuthReady(true);
+      return;
+    }
+    getCurrentUser()
+      .then((data) => setUser(data.user))
+      .catch(() => {
+        clearToken();
+        setUser(null);
+      })
+      .finally(() => setAuthReady(true));
+  }, []);
+
+  const handleAuth = useCallback((token, authedUser) => {
+    setToken(token);
+    setUser(authedUser);
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    clearToken();
+    setUser(null);
+  }, []);
+
   const { data: statsData, loading: statsLoading, error: statsError } = useRemoteData('/scholarships/stats', []);
   const scholarshipPath = useMemo(() => {
     const params = new URLSearchParams();
@@ -123,11 +158,6 @@ function App() {
   } = useRemoteData(scholarshipPath, [scholarshipPath]);
   const stats = statsData || EMPTY_STATS;
   const scholarships = Array.isArray(scholarshipData) ? scholarshipData : [];
-  const filteredScholarships = scholarships.filter((item) => {
-    const query = search.trim().toLowerCase();
-    return !query || [item.title, item.provider, item.category, item.description]
-      .some((value) => String(value || '').toLowerCase().includes(query));
-  });
 
   const handleMutation = useCallback(async (action) => {
     await action();
@@ -153,12 +183,11 @@ function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-tip">
-            <span className="tip-icon"><Sparkles size={16} /></span>
+            <span className="tip-icon"><Compass size={16} /></span>
             <strong>Your next step starts here.</strong>
             <p>Discover funding that fits your future.</p>
             <button onClick={() => setPage('matcher')}>Find my matches <ArrowRight size={14} /></button>
           </div>
-          <div className="api-status"><span className="status-led" /> API · {API_BASE_URL.replace(/^https?:\/\//, '')}</div>
         </div>
       </aside>
 
@@ -167,7 +196,16 @@ function App() {
           <div className="breadcrumb"><span>Workspace</span><span className="crumb-slash">/</span><strong>{NAV_ITEMS.find((item) => item.id === page)?.label}</strong></div>
           <div className="topbar-right">
             <span className="india-badge"><span>IN</span> Made for students in India</span>
-            <div className="avatar">S</div>
+            {user ? (
+              <>
+                <button className="text-button" onClick={handleLogout} title="Sign out">
+                  <LogOut size={15} /> {user.name.split(' ')[0]}
+                </button>
+                <div className="avatar" title={user.email}>{user.name.slice(0, 1).toUpperCase()}</div>
+              </>
+            ) : (
+              <button className="text-button" onClick={() => setPage('saved')}>Sign in</button>
+            )}
           </div>
         </header>
 
@@ -176,7 +214,7 @@ function App() {
             stats={stats}
             statsLoading={statsLoading}
             statsError={statsError}
-            scholarships={filteredScholarships}
+            scholarships={scholarships}
             scholarshipsLoading={scholarshipsLoading}
             scholarshipsError={scholarshipsError}
             category={category}
@@ -189,8 +227,20 @@ function App() {
             onMatch={() => setPage('matcher')}
           />
         )}
-        {page === 'matcher' && <Matcher onSaved={() => setPage('saved')} />}
-        {page === 'saved' && <SavedMatches />}
+        {page === 'matcher' && (
+          <Matcher
+            user={user}
+            onNeedAuth={() => setPage('saved')}
+            onSaved={() => setPage('saved')}
+          />
+        )}
+        {page === 'saved' && (
+          <SavedMatches
+            user={user}
+            authReady={authReady}
+            onAuth={handleAuth}
+          />
+        )}
         {page === 'admin' && <AdminPanel onMutation={handleMutation} />}
       </main>
     </div>
@@ -202,6 +252,11 @@ function Dashboard({
   category, setCategory, closingSoon, setClosingSoon, search, setSearch, onRetry, onMatch,
 }) {
   const categories = stats.byCategory || [];
+  const query = search.trim().toLowerCase();
+  const filteredScholarships = scholarships.filter((item) => (
+    !query || [item.title, item.provider, item.category, item.description]
+      .some((value) => String(value || '').toLowerCase().includes(query))
+  ));
   return (
     <div className="page-wrap">
       <section className="welcome-row">
@@ -217,8 +272,7 @@ function Dashboard({
           <div className="hero-circle circle-two" />
           <div className="hero-book"><span /><span /><span /></div>
           <div className="hero-cap"><div className="cap-top" /><div className="cap-base" /><div className="cap-tassel" /></div>
-          <div className="hero-note"><Sparkles size={15} /> Big dreams. Real support.</div>
-          <div className="hero-spark spark-a">✳</div><div className="hero-spark spark-b">✦</div>
+          <div className="hero-note"><CheckCircle2 size={15} /> Big dreams. Real support.</div>
         </div>
       </section>
 
@@ -305,7 +359,7 @@ function ScholarshipCard({ scholarship, index }) {
   );
 }
 
-function Matcher({ onSaved }) {
+function Matcher({ user, onNeedAuth, onSaved }) {
   const [form, setForm] = useState(Object.fromEntries(PROFILE_FIELDS.map((field) => [field.name, field.defaultValue || ''])));
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -337,6 +391,11 @@ function Matcher({ onSaved }) {
   }
 
   async function saveResults() {
+    if (!user) {
+      setError('Sign in on the Saved matches tab to save your shortlist.');
+      onNeedAuth();
+      return;
+    }
     if (!results?.studentName) {
       setNotice('Add your name above before saving this snapshot.');
       return;
@@ -369,10 +428,10 @@ function Matcher({ onSaved }) {
   return (
     <div className="page-wrap inner-page">
       <div className="eyebrow"><span className="eyebrow-line" /> YOUR PERSONAL SCHOLARSHIP FINDER</div>
-      <div className="inner-heading-row"><div><h1 className="inner-title">Find your <span>fit.</span></h1><p className="inner-lede">A few details help us surface scholarships that match your story.</p></div><div className="matcher-badge"><Sparkles size={17} /> Free · takes 2 minutes</div></div>
+      <div className="inner-heading-row"><div><h1 className="inner-title">Find your <span>fit.</span></h1><p className="inner-lede">A few details help us surface scholarships that match your story.</p></div><div className="matcher-badge"><Compass size={17} /> Free · takes 2 minutes</div></div>
       <div className="matcher-layout">
         <form className="profile-form panel" onSubmit={submit}>
-          <div className="panel-heading"><div><span className="step-count">01</span><h2>About you</h2></div><span className="panel-hint">Only fields you fill are used</span></div>
+          <div className="panel-heading"><div><span className="step-count">01</span><h2>About you</h2></div><span className="panel-hint">Fields marked <span className="required-mark">*</span> are required</span></div>
           <div className="form-grid">
             {PROFILE_FIELDS.map((field) => (
               <label className={`form-field ${field.name === 'studentName' ? 'field-wide' : ''}`} key={field.name}>
@@ -390,10 +449,10 @@ function Matcher({ onSaved }) {
           </div>
           <div className="form-note"><LockKeyhole size={14} /> Your profile is only used to check eligibility.</div>
           {error && <InlineError message={error} />}
-          <button className="button button-dark submit-button" disabled={loading} type="submit">{loading ? <LoaderCircle className="spin" size={17} /> : <Sparkles size={16} />}{loading ? 'Finding your matches...' : 'Find my scholarships'} {!loading && <ArrowRight size={16} />}</button>
+          <button className="button button-dark submit-button" disabled={loading} type="submit">{loading ? <LoaderCircle className="spin" size={17} /> : <CheckCircle2 size={16} />}{loading ? 'Finding your matches...' : 'Find my scholarships'} {!loading && <ArrowRight size={16} />}</button>
         </form>
         <aside className="matcher-aside">
-          <div className="match-aside-art"><div className="art-glow" /><div className="art-card art-card-back" /><div className="art-card art-card-front"><Award size={28} /><span>YOUR POTENTIAL</span><strong>Worth investing in.</strong></div><div className="art-star">✳</div></div>
+          <div className="match-aside-art"><div className="art-glow" /><div className="art-card art-card-back" /><div className="art-card art-card-front"><Award size={28} /><span>YOUR POTENTIAL</span><strong>Worth investing in.</strong></div><Award className="art-award" size={22} strokeWidth={1.8} /></div>
           <div className="aside-copy"><h3>More than a list.</h3><p>We check each scholarship’s criteria against your profile, so you can focus on the opportunities that matter.</p><div className="aside-perk"><CheckCircle2 size={16} /> Clear eligibility explanations</div><div className="aside-perk"><CheckCircle2 size={16} /> No missed criteria</div><div className="aside-perk"><CheckCircle2 size={16} /> Save results for later</div></div>
         </aside>
       </div>
@@ -439,26 +498,126 @@ function MatchCard({ match }) {
   );
 }
 
-function SavedMatches() {
-  const { data, loading, error, refresh } = useRemoteData('/matches', []);
-  const matches = Array.isArray(data) ? data : [];
+function SavedMatches({ user, authReady, onAuth }) {
   return (
     <div className="page-wrap inner-page">
       <div className="eyebrow"><span className="eyebrow-line" /> KEEP YOUR SHORTLIST CLOSE</div>
-      <div className="inner-heading-row"><div><h1 className="inner-title">Saved <span>matches.</span></h1><p className="inner-lede">Your snapshots, ready whenever you are.</p></div><span className="saved-count"><Bookmark size={16} /> {matches.length} saved</span></div>
-      {loading ? <LoadingState label="Loading your saved matches..." /> : error ? <ErrorState message={error} onRetry={refresh} /> : matches.length === 0 ? <EmptyState title="Nothing saved just yet" body="Run the eligibility matcher and save your results to build a shortlist." /> : (
-        <div className="saved-grid">
-          {matches.map((item) => (
-            <article className="saved-card panel" key={item._id}>
-              <div className="saved-card-top"><div className="saved-avatar">{(item.studentName || '?').slice(0, 1).toUpperCase()}</div><span className="saved-date">{formatDate(item.createdAt)}</span></div>
-              <h3>{item.studentName}’s shortlist</h3><p>{Object.keys(item.profile || {}).length} profile details · {item.results?.length || 0} scholarships checked</p>
-              <div className="saved-card-counts"><span className="count-eligible"><CheckCircle2 size={15} />{(item.results || []).filter((match) => match.eligible).length} eligible</span><span>{(item.results || []).length} total</span></div>
-              <div className="saved-result-preview">{(item.results || []).slice(0, 3).map((result) => <div key={result.scholarship?._id || result.title}><span className={result.eligible ? 'preview-dot green' : 'preview-dot gray'} />{result.title}</div>)}</div>
-            </article>
-          ))}
+      <div className="inner-heading-row">
+        <div>
+          <h1 className="inner-title">Saved <span>matches.</span></h1>
+          <p className="inner-lede">Your snapshots, ready whenever you are.</p>
         </div>
+      </div>
+      {!authReady ? (
+        <LoadingState label="Checking your session..." />
+      ) : !user ? (
+        <AuthCard onAuth={onAuth} />
+      ) : (
+        <SavedMatchesList key={user.id} />
       )}
     </div>
+  );
+}
+
+function SavedMatchesList() {
+  const { data, loading, error, refresh } = useRemoteData('/matches', []);
+  const matches = Array.isArray(data) ? data : [];
+
+  if (loading) return <LoadingState label="Loading your saved matches..." />;
+  if (error) return <ErrorState message={error} onRetry={refresh} />;
+  if (matches.length === 0) {
+    return <EmptyState title="Nothing saved just yet" body="Run the eligibility matcher and save your results to build a shortlist." />;
+  }
+
+  return (
+    <div className="saved-grid">
+      {matches.map((item) => (
+        <article className="saved-card panel" key={item._id}>
+          <div className="saved-card-top">
+            <div className="saved-avatar">{(item.studentName || '?').slice(0, 1).toUpperCase()}</div>
+            <span className="saved-date">{formatDate(item.createdAt)}</span>
+          </div>
+          <h3>{item.studentName}’s shortlist</h3>
+          <p>{Object.keys(item.profile || {}).length} profile details · {item.results?.length || 0} scholarships checked</p>
+          <div className="saved-card-counts">
+            <span className="count-eligible"><CheckCircle2 size={15} />{(item.results || []).filter((match) => match.eligible).length} eligible</span>
+            <span>{(item.results || []).length} total</span>
+          </div>
+          <div className="saved-result-preview">
+            {(item.results || []).slice(0, 3).map((result) => (
+              <div key={result.scholarship?._id || result.title}>
+                <span className={result.eligible ? 'preview-dot green' : 'preview-dot gray'} />
+                {result.title}
+              </div>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function AuthCard({ onAuth }) {
+  const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const data = mode === 'register'
+        ? await registerUser({ name: name.trim(), email: email.trim(), password })
+        : await loginUser({ email: email.trim(), password });
+      onAuth(data.token, data.user);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="unlock-card panel" onSubmit={submit}>
+      <div className="unlock-icon"><LockKeyhole size={22} /></div>
+      <h2>{mode === 'login' ? 'Sign in to MeritMap' : 'Create a student account'}</h2>
+      <p>Your saved match snapshots are private to your account.</p>
+
+      {mode === 'register' && (
+        <label className="form-field">
+          <span>Full name</span>
+          <input type="text" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ananya Sharma" />
+        </label>
+      )}
+      <label className="form-field">
+        <span>Email</span>
+        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+      </label>
+      <label className="form-field">
+        <span>Password</span>
+        <input type="password" required minLength={mode === 'register' ? 6 : 1} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'register' ? 'At least 6 characters' : 'Your password'} />
+      </label>
+
+      {error && <InlineError message={error} />}
+
+      <button className="button button-dark" type="submit" disabled={busy}>
+        {busy ? <LoaderCircle className="spin" size={16} /> : <ArrowRight size={15} />}
+        {mode === 'login' ? 'Sign in' : 'Create account'}
+      </button>
+
+      <button
+        type="button"
+        className="text-button"
+        style={{ marginTop: '0.75rem' }}
+        onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
+      >
+        {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Sign in'}
+      </button>
+    </form>
   );
 }
 

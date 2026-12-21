@@ -189,7 +189,9 @@ const saveMatch = asyncHandler(async (req, res) => {
 
     return result;
   });
+
   const savedMatch = await SavedMatch.create({
+    userId: req.user.id,
     studentName: studentName.trim(),
     profile: parsedProfile.data,
     results: normalizedResults,
@@ -199,7 +201,7 @@ const saveMatch = asyncHandler(async (req, res) => {
 });
 
 const listMatches = asyncHandler(async (req, res) => {
-  const matches = await SavedMatch.find().sort({ createdAt: -1 });
+  const matches = await SavedMatch.find({ userId: req.user.id }).sort({ createdAt: -1 });
   return res.json(matches);
 });
 

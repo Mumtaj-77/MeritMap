@@ -18,6 +18,7 @@ const matchResultSchema = new mongoose.Schema(
 
 const savedMatchSchema = new mongoose.Schema(
   {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     studentName: { type: String, required: true },
     profile: { type: mongoose.Schema.Types.Mixed, required: true },
     results: { type: [matchResultSchema], default: [] },
