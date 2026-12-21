@@ -122,7 +122,7 @@ MeritMap/
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/Mumtaj-77/MeritMap.git](https://github.com/Mumtaj-77/MeritMap.git)
+git clone https://github.com/Mumtaj-77/MeritMap.git
 cd MeritMap
 ```
 
