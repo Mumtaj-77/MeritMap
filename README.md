@@ -2,7 +2,12 @@
 
 **MeritMap** is a full-stack **MERN** application built for the **Frigga Cloud Labs** Software Developer Intern technical assessment. It helps students in India discover active scholarships, evaluate their eligibility against structured rules with clear pass/fail explanations, save match snapshots to MongoDB, and manage scholarship records through a protected admin panel.
 
-**Repository:** [https://github.com/Mumtaj-77/MeritMap](https://github.com/Mumtaj-77/MeritMap)
+- **Repository:** [https://github.com/Mumtaj-77/MeritMap](https://github.com/Mumtaj-77/MeritMap)
+- **Live Frontend (Vercel):** [https://merit-map.vercel.app](https://merit-map.vercel.app)
+- **Live Backend API (Render):** [https://meritmap-gg6b.onrender.com](https://meritmap-gg6b.onrender.com)
+- **Health Check:** [https://meritmap-gg6b.onrender.com/api/health](https://meritmap-gg6b.onrender.com/api/health)
+
+> **Note for reviewers:** The backend is hosted on Render's free tier, which spins down after inactivity. The first request after an idle period may take **~50 seconds** to wake up.
 
 ---
 
@@ -17,7 +22,7 @@ Students in India often struggle to navigate scattered scholarship portals and v
 - **Overview Dashboard**: Displays live KPI cards backed by MongoDB (**Active Scholarships**, **Closing in 14 Days**, **Categories**, and **Most Opportunities**), along with search by scholarship/provider, category filter, and a closing-soon toggle.
 - **Eligibility Matcher**: Guided student profile form with required-field indicators (`*`) that evaluates income, academic scores (Class 10, Class 12, Undergraduate), social category, state/UT, citizenship, education level, course/subject, gender, disability percentage, and school type.
 - **Transparent Match Results**: Ranks eligible scholarships with rule-level pass/fail explanations (e.g., *Annual family income at most INR 15 lakh*, *Class 12 score at least 60%*, *Indian citizenship*).
-- **Saved Matches**: Lets students save a profile and match snapshot directly to MongoDB (`POST /api/matches`) and revisit saved shortlists anytime (`GET /api/matches`).
+- **Student Authentication & Saved Matches**: Supports JWT-based student authentication (`jsonwebtoken` + `bcryptjs`) and lets students save a profile and match snapshot directly to MongoDB (`POST /api/matches`) and revisit saved shortlists anytime (`GET /api/matches`).
 - **Protected Admin Panel**: Create, edit, and delete scholarship records (`POST`/`PUT`/`DELETE /api/scholarships`) protected by an `x-admin-key` header stored only in browser session state (never hardcoded in the frontend).
 - **Idempotent Seeding**: Repeatable seed script that populates **9 realistic Indian scholarships** covering all 5 rule operators (`lte`, `gte`, `eq`, `in`, `notIn`).
 
@@ -29,8 +34,9 @@ Students in India often struggle to navigate scattered scholarship portals and v
 |-------|------------|
 | **Frontend** | React, Vite (`v6.4.6`), plain CSS (`client/src/styles.css`) |
 | **Backend** | Node.js, Express.js |
-| **Database** | MongoDB with Mongoose 9 |
-| **Validation** | Zod 4 |
+| **Database** | MongoDB Atlas (Production) / MongoDB (Local) with Mongoose 9 |
+| **Authentication & Validation** | JWT (`jsonwebtoken`), `bcryptjs`, Zod 4 |
+| **Hosting & Deployment** | Vercel (Frontend), Render (Backend), MongoDB Atlas (Database) |
 | **Testing** | Node.js test suite for the eligibility rule engine (16 passing unit tests) |
 | **AI Tool** | Code0 VS Code Extension (`frigga.code0`) |
 
@@ -46,7 +52,7 @@ MeritMap/
 │   ├── match-results.png
 │   ├── saved-matches.png
 │   └── admin_panel.png
-├── client/                      # Vite + React frontend
+├── client/                      # Vite + React frontend (deployed on Vercel)
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js
@@ -55,7 +61,7 @@ MeritMap/
 │       ├── api.js               # API request helper layer
 │       ├── main.jsx
 │       └── styles.css           # Responsive custom CSS
-└── server/                      # Express + MongoDB backend
+└── server/                      # Express + MongoDB backend (deployed on Render)
     ├── package.json
     ├── .env.example
     └── src/
@@ -94,14 +100,15 @@ MeritMap/
 
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
+| `GET` | `/api/health` | Public | Backend health check endpoint |
 | `GET` | `/api/scholarships` | Public | List active scholarships (supports category & closing-soon filters) |
 | `GET` | `/api/scholarships/stats` | Public | Aggregate KPI counts (active, closing in 14 days, categories) |
 | `POST` | `/api/scholarships/match` | Public | Evaluate a student profile using `ruleEngine.js` |
 | `POST` | `/api/scholarships` | `x-admin-key` | Create a new scholarship |
 | `PUT` | `/api/scholarships/:id` | `x-admin-key` | Update an existing scholarship |
 | `DELETE` | `/api/scholarships/:id` | `x-admin-key` | Delete a scholarship |
-| `GET` | `/api/matches` | Public | List saved match snapshots |
-| `POST` | `/api/matches` | Public | Save a match snapshot for a student |
+| `GET` | `/api/matches` | Public / JWT | List saved match snapshots |
+| `POST` | `/api/matches` | Public / JWT | Save a match snapshot for a student |
 
 ---
 
@@ -109,7 +116,7 @@ MeritMap/
 
 ### Prerequisites
 - **Node.js** (v18+ recommended)
-- **MongoDB** (local instance running on `127.0.0.1:27017` or a MongoDB Atlas URI)
+- **MongoDB** (local instance on `127.0.0.1:27017` or a MongoDB Atlas URI)
 - **Git**
 
 ### 1. Clone the repository
@@ -125,11 +132,13 @@ Create `server/.env` based on `server/.env.example`:
 
 ```env
 PORT=5000
+NODE_ENV=development
 MONGODB_URI=mongodb://127.0.0.1:27017/meritmap
+JWT_SECRET=your-jwt-secret
 ADMIN_KEY=your-secret-admin-key
 ```
 
-> **Security note:** `adminAuth.js` fails closed—if `ADMIN_KEY` is missing or invalid, write requests (`POST`, `PUT`, `DELETE`) are rejected. Never commit `server/.env`.
+> **Security note:** `adminAuth.js` fails closed—if `ADMIN_KEY` is missing or invalid, write requests (`POST`, `PUT`, `DELETE`) are rejected. Never commit `server/.env` or expose real credentials in the repository.
 
 Optional frontend override (`client/.env`):
 
@@ -152,7 +161,7 @@ cd ../client && npm install
 
 ```bash
 cd server
-node src/scripts/seed.js
+npm run seed
 npm start
 ```
 
@@ -182,7 +191,15 @@ npm run build
 
 ---
 
-## 7. Screenshots
+## 7. Deployment
+
+- **Backend (Render):** Deployed from `server/` using `npm install` (build) and `npm start` (start). Configured environment variables: `NODE_ENV=production`, `MONGODB_URI` (MongoDB Atlas), `JWT_SECRET`, and `ADMIN_KEY`.
+- **Database (MongoDB Atlas):** Cloud cluster configured with `0.0.0.0/0` network access for dynamic Render IPs and seeded using `npm run seed`.
+- **Frontend (Vercel):** Deployed with **Root Directory** set to `client`, **Framework Preset** set to `Vite`, and `VITE_API_BASE_URL` set to `https://meritmap-gg6b.onrender.com/api`.
+
+---
+
+## 8. Screenshots
 
 ### Overview Dashboard
 Live KPIs (`9` active scholarships, `0` closing in 14 days, `8` categories, top category `Need-Based`), search, category filter, and closing-soon toggle backed by MongoDB.
@@ -211,19 +228,19 @@ Session-based `x-admin-key` access gate protecting scholarship creation, editing
 
 ---
 
-## 8. AI Development Experience (Code0)
+## 9. AI Development Experience (Code0)
 
 I used the **Code0 VS Code Extension** (`frigga.code0`) as an engineering assistant throughout development—primarily to accelerate boilerplate generation (Mongoose schemas, Zod validators, Express MVC scaffolding, and React UI views) and to help trace runtime errors. Rather than accepting generated code blindly, I independently reviewed and verified each layer: running unit tests after every change, checking environment loading and MongoDB seeding manually, testing API endpoints and auth rejection behavior, and catching UI/runtime bugs through live browser testing.
 
 ### Work Completed Independently
 - Chose the **MeritMap** concept, problem statement, scholarship domain scope, and core eligibility workflows.
-- Configured `server/.env`, connected MongoDB, executed the idempotent seed script, and managed both local servers.
+- Configured `server/.env`, connected local and cloud MongoDB Atlas, executed the idempotent seed script, and deployed both services (Render and Vercel).
 - Performed end-to-end manual testing across all user flows (Overview filters, rule explanations, Saved Matches persistence across refreshes, negative/positive `x-admin-key` tests, and CRUD operations).
 - Audited UI/UX details (removed the developer-only `localhost:5000/api` footer badge from the sidebar for a cleaner presentation), caught runtime errors, wrote/formatted `README.md`, and managed GitHub commits and submissions.
 
 ---
 
-## 9. Specific Tasks Completed with Code0 (5 Tasks)
+## 10. Specific Tasks Completed with Code0 (5 Tasks)
 
 1. **Mongoose Models & Zod 4 Validators (`Scholarship.js`, `SavedMatch.js`, `scholarshipValidator.js`)**
    - *How Code0 helped:* Generated the Mongoose 9 schemas (with deadline index, rules operator enum, and `SavedMatch` snapshot reference) plus Zod 4 create/update and student-profile evaluation schemas.
@@ -255,8 +272,8 @@ I used the **Code0 VS Code Extension** (`frigga.code0`) as an engineering assist
 ## Testing & Known Limitations
 
 - **Unit tests:** `npm test --prefix server` — **16/16 tests passing** for `ruleEngine.js`.
-- **Manual verification:** Tested MongoDB seeding, KPI aggregation, live filtering, eligibility scoring, rule explanations, Saved Matches persistence across page refreshes, and `x-admin-key` rejection/acceptance for admin write routes.
+- **Manual verification:** Tested MongoDB Atlas seeding, live KPI aggregation, filtering, eligibility scoring, rule explanations, Saved Matches persistence across page refreshes, and `x-admin-key` rejection/acceptance on both local and deployed environments.
 - **Known limitations:**
-  - Admin authentication uses a shared `x-admin-key` header enforced on the backend rather than full multi-user JWT login/accounts.
+  - Admin write operations use a shared `x-admin-key` header enforced on the backend rather than role-based admin accounts.
   - Because the public read API (`GET /api/scholarships`) doesn't require auth, the Admin Panel accepts any key string in client state and validates it on the server when a write request (`POST`/`PUT`/`DELETE`) is submitted.
-  - Currently configured for local development (`localhost:5000` / local MongoDB) rather than a publicly hosted deployment.
+  - The Render free-tier backend spins down after inactivity, causing an initial cold-start delay of ~50 seconds.
